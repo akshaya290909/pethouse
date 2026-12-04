@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<!-- saved from url=(0046)file:///C:/Users/aksha/New%20folder/index.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet House - Online Pet Display &amp; Adoption</title>
+<style>
+  :root{
+    --bg:#fff8f0; --card:#ffffff; --ink:#2d2a32; --muted:#6d6875;
+    --primary:#ff7a45; --primary-d:#e8602b; --green:#2e9e5b; --red:#d64545;
+    --shadow:0 4px 14px rgba(0,0,0,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:linear-gradient(135deg,#ff7a45,#ffb347);color:#fff;padding:28px 16px;text-align:center}
+  header h1{font-size:2.2rem}
+  nav{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+  nav button{background:#fff;color:var(--primary-d);border:none;padding:8px 18px;border-radius:20px;font-weight:600;cursor:pointer}
+  nav button.active{background:var(--ink);color:#fff}
+  .container{max-width:1200px;margin:auto;padding:18px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;background:var(--card);padding:14px;border-radius:12px;box-shadow:var(--shadow);margin-bottom:14px}
+  .filters input,.filters select{padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:.95rem;flex:1;min-width:150px}
+  .count{margin:6px 2px 12px;color:var(--muted);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  .card{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .2s}
+  .card:hover{transform:translateY(-4px)}
+  .photo{position:relative;height:190px;background:#f0e6dc;display:flex;align-items:center;justify-content:center;font-size:4rem;overflow:hidden}
+  .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#f0e6dc}
+  .badge{position:absolute;top:10px;left:10px;z-index:2;background:var(--green);color:#fff;font-size:.75rem;padding:3px 10px;border-radius:12px;font-weight:700}
+  .badge.adopted{background:var(--red)}
+  .info{padding:12px 14px;flex:1}
+  .info h3{font-size:1.15rem}
+  .info .breed{color:var(--primary-d);font-weight:600;font-size:.9rem}
+  .info .meta{color:var(--muted);font-size:.85rem;margin-top:4px}
+  .actions{display:flex;gap:8px;padding:0 14px 14px}
+  .btn{flex:1;border:none;padding:9px;border-radius:8px;font-weight:600;cursor:pointer;font-size:.9rem}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-d)}
+  .btn-light{background:#eee;color:var(--ink)}
+  .btn:disabled{background:#bbb;cursor:not-allowed;color:#fff}
+  .more{display:block;margin:24px auto;padding:11px 30px;background:var(--ink);color:#fff;border:none;border-radius:24px;font-weight:600;cursor:pointer}
+  .empty{text-align:center;padding:40px;color:var(--muted);grid-column:1/-1}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:92vh;overflow:auto;position:relative}
+  .close{position:absolute;top:8px;right:12px;font-size:1.8rem;background:none;border:none;cursor:pointer;z-index:2;color:#fff;text-shadow:0 0 4px #000}
+  .tabs{display:flex}
+  .tabs button{flex:1;padding:10px;border:none;background:#eee;font-weight:600;cursor:pointer}
+  .tabs button.active{background:var(--primary);color:#fff}
+  .media{background:#111;height:360px;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center}
+  .media img,.media video{width:100%;height:100%;object-fit:contain}
+  .media a{color:#ffb347}
+  .details{padding:16px 20px}
+  .details h2{margin-bottom:4px}
+  .details table{width:100%;border-collapse:collapse;margin:10px 0}
+  .details td{padding:6px 4px;border-bottom:1px solid #eee;font-size:.93rem}
+  .details td:first-child{font-weight:600;width:40%;color:var(--muted)}
+  form{display:grid;gap:10px;padding:16px 20px}
+  form input,form textarea{padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;width:100%}
+  .err{color:var(--red);font-size:.85rem}
+  table.list{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+  table.list th,table.list td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:.9rem}
+  table.list th{background:var(--ink);color:#fff}
+  footer{text-align:center;padding:20px;color:var(--muted);font-size:.9rem}
+  .hidden{display:none}
+  #loading{text-align:center;padding:50px;font-weight:600;color:var(--primary-d)}
+  .credit{font-size:.75rem;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐾 Pet House</h1>
+  <p>Simple Online Pet Display &amp; Adoption Website</p>
+  <nav>
+    <button id="navPets" class="active">All Pets</button>
+    <button id="navAdopt" class="">My Adoptions</button>
+  </nav>
+</header>
+
+<div class="container">
+  <section id="petsPage" class="">
+    <div class="filters">
+      <input type="text" id="search" placeholder="🔍 Search name or breed...">
+      <select id="fType">
+        <option value="all">All Types</option>
+        <option value="dog">Dogs</option>
+        <option value="cat">Cats</option>
+        <option value="rabbit">Rabbits</option>
+      </select>
+      <select id="fBreed"><option value="all">All Breeds</option><option value="Labrador Retriever">Labrador Retriever</option><option value="German Shepherd">German Shepherd</option><option value="Golden Retriever">Golden Retriever</option><option value="Pug">Pug</option><option value="Beagle">Beagle</option><option value="Bulldog">Bulldog</option><option value="Siberian Husky">Siberian Husky</option><option value="Poodle">Poodle</option><option value="Rottweiler">Rottweiler</option><option value="Dachshund">Dachshund</option><option value="Persian Cat">Persian Cat</option><option value="Siamese Cat">Siamese Cat</option><option value="Maine Coon">Maine Coon</option><option value="Bengal Cat">Bengal Cat</option><option value="Ragdoll Cat">Ragdoll Cat</option><option value="British Shorthair">British Shorthair</option><option value="Sphynx Cat">Sphynx Cat</option><option value="Holland Lop">Holland Lop</option><option value="Netherland Dwarf">Netherland Dwarf</option><option value="Lionhead Rabbit">Lionhead Rabbit</option><option value="Mini Rex">Mini Rex</option><option value="Flemish Giant">Flemish Giant</option></select>
+      <select id="fGender">
+        <option value="all">Any Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+      </select>
+      <select id="fStatus">
+        <option value="all">All Status</option>
+        <option value="available">Available</option>
+        <option value="adopted">Adopted</option>
+      </select>
+    </div>
+    <div id="loading" style="display: none;">🐾 Loading real pet photos... please wait</div>
+    <div class="count" id="count">Showing 24 of 100 pets</div>
+    <div class="grid" id="grid"><div class="card" id="pet1">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/dog2.jpg" alt="Leo the Labrador Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Leo</h3>
+      <div class="breed">Labrador Retriever</div>
+      <div class="meta">Male • 2 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2100</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="1">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="1">Adopt</button>
+    </div></div><div class="card" id="pet2">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/dog4.jpg" alt="Honey the Labrador Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Honey</h3>
+      <div class="breed">Labrador Retriever</div>
+      <div class="meta">Female • 3 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2200</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="2">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="2">Adopt</button>
+    </div></div><div class="card" id="pet3">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/fudji.jpg" alt="Snowy the Labrador Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Snowy</h3>
+      <div class="breed">Labrador Retriever</div>
+      <div class="meta">Male • 4 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2300</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="3">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="3">Adopt</button>
+    </div></div><div class="card" id="pet4">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/fury_01.jpg" alt="Lucy the Labrador Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Lucy</h3>
+      <div class="breed">Labrador Retriever</div>
+      <div class="meta">Female • 5 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2400</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="4">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="4">Adopt</button>
+    </div></div><div class="card" id="pet5">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/German_Shepherd_Dog_standing.jpg" alt="Jack the German Shepherd" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Jack</h3>
+      <div class="breed">German Shepherd</div>
+      <div class="meta">Male • 6 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2500</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="5">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="5">Adopt</button>
+    </div></div><div class="card" id="pet6">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/2008-08-28_White_German_Shepherd_ready.jpg" alt="Stella the German Shepherd" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Stella</h3>
+      <div class="breed">German Shepherd</div>
+      <div class="meta">Female • 7 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2000</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="6">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="6">Adopt</button>
+    </div></div><div class="card" id="pet7">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/German_shepherd_wanting_to_play.JPG" alt="Thumper the German Shepherd" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Thumper</h3>
+      <div class="breed">German Shepherd</div>
+      <div class="meta">Male • 8 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2100</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="7">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="7">Adopt</button>
+    </div></div><div class="card" id="pet8">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/20110425_German_Shepherd_Dog_8505.jpg" alt="Chloe the German Shepherd" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Chloe</h3>
+      <div class="breed">German Shepherd</div>
+      <div class="meta">Female • 9 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2200</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="8">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="8">Adopt</button>
+    </div></div><div class="card" id="pet9">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/20200731_180910_200731.jpg" alt="Zeus the Golden Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Zeus</h3>
+      <div class="breed">Golden Retriever</div>
+      <div class="meta">Male • 1 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2300</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="9">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="9">Adopt</button>
+    </div></div><div class="card" id="pet10">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/20200801_174527_200801.jpg" alt="Cookie the Golden Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Cookie</h3>
+      <div class="breed">Golden Retriever</div>
+      <div class="meta">Female • 2 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2400</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="10">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="10">Adopt</button>
+    </div></div><div class="card" id="pet11">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/20200814_113907_200814.jpg" alt="Buddy the Golden Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Buddy</h3>
+      <div class="breed">Golden Retriever</div>
+      <div class="meta">Male • 3 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2500</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="11">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="11">Adopt</button>
+    </div></div><div class="card" id="pet12">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/20200814_163629_200814.jpg" alt="Mia the Golden Retriever" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Mia</h3>
+      <div class="breed">Golden Retriever</div>
+      <div class="meta">Female • 4 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2000</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="12">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="12">Adopt</button>
+    </div></div><div class="card" id="pet13">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/alf.jpg" alt="Bailey the Pug" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Bailey</h3>
+      <div class="breed">Pug</div>
+      <div class="meta">Male • 5 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2100</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="13">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="13">Adopt</button>
+    </div></div><div class="card" id="pet14">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/alf2.jpg" alt="Snow the Pug" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Snow</h3>
+      <div class="breed">Pug</div>
+      <div class="meta">Female • 6 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2200</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="14">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="14">Adopt</button>
+    </div></div><div class="card" id="pet15">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/alfbaby.jpg" alt="Milo the Pug" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Milo</h3>
+      <div class="breed">Pug</div>
+      <div class="meta">Male • 7 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2300</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="15">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="15">Adopt</button>
+    </div></div><div class="card" id="pet16">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/alfmns.jpg" alt="Rosie the Pug" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Rosie</h3>
+      <div class="breed">Pug</div>
+      <div class="meta">Female • 8 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2400</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="16">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="16">Adopt</button>
+    </div></div><div class="card" id="pet17">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/01-12brady.jpg.jpg" alt="Finn the Beagle" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Finn</h3>
+      <div class="breed">Beagle</div>
+      <div class="meta">Male • 9 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2500</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="17">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="17">Adopt</button>
+    </div></div><div class="card" id="pet18">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/1271553739_milo.jpg" alt="Luna the Beagle" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Luna</h3>
+      <div class="breed">Beagle</div>
+      <div class="meta">Female • 1 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2000</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="18">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="18">Adopt</button>
+    </div></div><div class="card" id="pet19">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/1374053345_milo.jpg" alt="Teddy the Beagle" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Teddy</h3>
+      <div class="breed">Beagle</div>
+      <div class="meta">Male • 2 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2100</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="19">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="19">Adopt</button>
+    </div></div><div class="card" id="pet20">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/166407056_milo.jpg" alt="Pepper the Beagle" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Pepper</h3>
+      <div class="breed">Beagle</div>
+      <div class="meta">Female • 3 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2200</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="20">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="20">Adopt</button>
+    </div></div><div class="card" id="pet21">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/bunz.jpg" alt="Coco the Bulldog" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Coco</h3>
+      <div class="breed">Bulldog</div>
+      <div class="meta">Male • 4 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2300</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="21">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="21">Adopt</button>
+    </div></div><div class="card" id="pet22">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/jager-1.jpg" alt="Molly the Bulldog" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Molly</h3>
+      <div class="breed">Bulldog</div>
+      <div class="meta">Female • 5 year(s) • Golden</div>
+      <div class="meta">Adoption fee: ₹2400</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="22">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="22">Adopt</button>
+    </div></div><div class="card" id="pet23">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/jager-2.jpg" alt="Bruno the Bulldog" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Bruno</h3>
+      <div class="breed">Bulldog</div>
+      <div class="meta">Male • 6 year(s) • Spotted</div>
+      <div class="meta">Adoption fee: ₹2500</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="23">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="23">Adopt</button>
+    </div></div><div class="card" id="pet24">
+    <div class="photo">
+      🐶
+      <img src="./Pet House - Online Pet Display &amp; Adoption_files/mami.jpg" alt="Willow the Bulldog" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      <span class="badge ">Available</span>
+    </div>
+    <div class="info">
+      <h3>Willow</h3>
+      <div class="breed">Bulldog</div>
+      <div class="meta">Female • 7 year(s) • Brown</div>
+      <div class="meta">Adoption fee: ₹2000</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="24">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="24">Adopt</button>
+    </div></div></div>
+    <button class="more" id="moreBtn" style="display: block;">Load More Pets</button>
+  </section>
+
+  <section id="adoptPage" class="hidden">
+    <h2 style="margin-bottom:12px">My Adoption Requests</h2>
+    <div id="adoptList"><div class="empty">No adoptions yet. Go adopt a friend! 🐾</div></div>
+  </section>
+</div>
+
+<footer>
+  © 2026 Pet House | Give a pet a loving home ❤️<br>
+  Photos: Dog CEO API, The Cat API, Wikimedia Commons
+</footer>
+
+<!-- DETAILS MODAL -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal">
+    <button class="close" id="detailClose">×</button>
+    <div class="tabs">
+      <button id="tabPhoto" class="active">📷 Photo</button>
+      <button id="tabVideo">🎬 Video</button>
+    </div>
+    <div class="media" id="media"></div>
+    <div class="details" id="details"></div>
+  </div>
+</div>
+
+<!-- ADOPT MODAL -->
+<div class="overlay" id="adoptOverlay">
+  <div class="modal" style="max-width:480px">
+    <button class="close" id="adoptClose" style="color:#333;text-shadow:none">×</button>
+    <form id="adoptForm" novalidate="">
+      <h2 id="adoptTitle">Adopt a Pet</h2>
+      <input type="text" id="cName" placeholder="Your full name">
+      <input type="tel" id="cPhone" placeholder="Phone number (10 digits)">
+      <input type="email" id="cEmail" placeholder="Email address">
+      <textarea id="cAddress" rows="2" placeholder="Your address"></textarea>
+      <textarea id="cMsg" rows="2" placeholder="Why do you want to adopt this pet? (optional)"></textarea>
+      <div class="err" id="formErr"></div>
+      <button type="submit" class="btn btn-primary">Confirm Adoption</button>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ============ BREED LIST ============
+   dog  -> photos from Dog CEO API
+   cat  -> photos from The Cat API
+   rabbit -> photos from Wikimedia Commons search
+   Every breed also has a Wikimedia Commons search term as backup. */
+const BREEDS = {
+  dog: [
+    {n:"Labrador Retriever", dog:"labrador",         q:"Labrador Retriever dog", t:"Friendly, playful and loyal"},
+    {n:"German Shepherd",    dog:"germanshepherd",   q:"German Shepherd dog",    t:"Smart, brave and protective"},
+    {n:"Golden Retriever",   dog:"retriever/golden", q:"Golden Retriever dog",   t:"Gentle, kind and great with kids"},
+    {n:"Pug",                dog:"pug",              q:"Pug dog",                t:"Funny, calm and affectionate"},
+    {n:"Beagle",             dog:"beagle",           q:"Beagle dog",             t:"Curious, merry and energetic"},
+    {n:"Bulldog",            dog:"bulldog/english",  q:"English Bulldog dog",    t:"Calm, courageous and friendly"},
+    {n:"Siberian Husky",     dog:"husky",            q:"Siberian Husky dog",     t:"Active, outgoing and mischievous"},
+    {n:"Poodle",             dog:"poodle/standard",  q:"Poodle dog",             t:"Intelligent, active and elegant"},
+    {n:"Rottweiler",         dog:"rottweiler",       q:"Rottweiler dog",         t:"Confident, loyal and strong"},
+    {n:"Dachshund",          dog:"dachshund",        q:"Dachshund dog",          t:"Clever, lively and brave"}
+  ],
+  cat: [
+    {n:"Persian Cat",       cat:"pers", q:"Persian cat",           t:"Quiet, sweet and fluffy"},
+    {n:"Siamese Cat",       cat:"siam", q:"Siamese cat",           t:"Vocal, social and intelligent"},
+    {n:"Maine Coon",        cat:"mcoo", q:"Maine Coon cat",        t:"Gentle giant, friendly and playful"},
+    {n:"Bengal Cat",        cat:"beng", q:"Bengal cat",            t:"Energetic, curious and athletic"},
+    {n:"Ragdoll Cat",       cat:"ragd", q:"Ragdoll cat",           t:"Docile, calm and cuddly"},
+    {n:"British Shorthair", cat:"bsho", q:"British Shorthair cat", t:"Easygoing, loyal and quiet"},
+    {n:"Sphynx Cat",        cat:"sphy", q:"Sphynx cat",            t:"Affectionate, energetic and hairless"}
+  ],
+  rabbit: [
+    {n:"Holland Lop",      q:"Holland Lop rabbit",      t:"Sweet, gentle and playful"},
+    {n:"Netherland Dwarf", q:"Netherland Dwarf rabbit", t:"Tiny, lively and shy at first"},
+    {n:"Lionhead Rabbit",  q:"Lionhead rabbit",         t:"Social, fluffy mane and friendly"},
+    {n:"Mini Rex",         q:"Mini Rex rabbit",         t:"Velvety fur, calm and curious"},
+    {n:"Flemish Giant",    q:"Flemish Giant rabbit",    t:"Large, docile and relaxed"}
+  ]
+};
+// 40 dogs (10 x 4) + 35 cats (7 x 5) + 25 rabbits (5 x 5) = 100 pets
+const PER_BREED = {dog:4, cat:5, rabbit:5};
+const EMOJI = {dog:"🐶", cat:"🐱", rabbit:"🐰"};
+const NAMES = {
+  Male:["Max","Charlie","Buddy","Rocky","Cooper","Milo","Oscar","Leo","Teddy","Simba","Jack","Bruno","Toby","Zeus","Ginger","Shadow","Bailey","Duke","Oliver","Finn","Rex","Snowy","Coco","Peanut","Thumper"],
+  Female:["Bella","Luna","Daisy","Lucy","Molly","Lily","Chloe","Sadie","Nala","Mia","Zoe","Ruby","Rosie","Princess","Honey","Pepper","Cleo","Stella","Willow","Penny","Cookie","Bunny","Misty","Snow","Maya"]
+};
+const COLORS = ["Brown","Black","White","Golden","Grey","Cream","Spotted","Orange","Mixed"];
+const SIZES = {dog:["Medium","Large","Small"], cat:["Small","Medium"], rabbit:["Small","Medium"]};
+
+/* ============ BUILD 100 PETS (photos added later) ============ */
+const pets = [];
+let nextId = 1;
+["dog","cat","rabbit"].forEach(type=>{
+  BREEDS[type].forEach(b=>{
+    for(let i=0;i<PER_BREED[type];i++){
+      const id = nextId++;
+      const gender = (id % 2) ? "Male" : "Female";
+      const name = NAMES[gender][(id*7) % NAMES[gender].length];
+      pets.push({
+        id, type, breed:b.n, breedObj:b, idxInBreed:i, name, gender,
+        age: (type==="rabbit" ? (1+id%4) : ((id%9)+1)) + " year(s)",
+        color: COLORS[(id*3)%COLORS.length],
+        size: SIZES[type][id%SIZES[type].length],
+        vaccinated: (id%5)!==0,
+        fee: (type==="dog"?2000:type==="cat"?1500:1000)+((id%6)*100),
+        temperament: b.t,
+        about: name+" is a lovely "+b.n.toLowerCase()+" looking for a caring family. "+b.t+".",
+        photo: null, video: null, adopted:false
+      });
+    }
+  });
+});
+
+/* ============ FETCH REAL PHOTOS / VIDEOS ============ */
+function fetchJSON(url, ms){
+  ms = ms || 9000;
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), ms);
+  return fetch(url, {signal:ctrl.signal})
+    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .finally(()=>clearTimeout(timer));
+}
+// Wikimedia Commons search -> list of file URLs. kind = "image" or "video"
+function commonsSearch(term, kind){
+  const filter = kind==="video" ? "filetype:video" : "filetype:bitmap";
+  const url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+    + "&gsrsearch=" + encodeURIComponent(term+" "+filter)
+    + "&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*";
+  return fetchJSON(url, 12000).then(d=>{
+    const pages = d.query && d.query.pages ? Object.values(d.query.pages) : [];
+    const out = [];
+    pages.forEach(p=>{
+      const info = p.imageinfo && p.imageinfo[0];
+      if(!info) return;
+      if(kind==="video"){
+        if(/video\//.test(info.mime) || /webm|ogv/i.test(info.url)) out.push(info.url);
+      } else if(/image\/jpeg/.test(info.mime)){
+        out.push(info.thumburl || info.url);
+      }
+    });
+    return out;
+  });
+}
+function dogPhotos(path){
+  return fetchJSON("https://dog.ceo/api/breed/"+path+"/images").then(d=>{
+    return (d.status==="success" && d.message.length) ? d.message.slice(0,20) : [];
+  });
+}
+function catPhotos(id){
+  return fetchJSON("https://api.thecatapi.com/v1/images/search?limit=10&breed_ids="+id)
+    .then(arr=>arr.map(x=>x.url));
+}
+// try main source, then Wikimedia Commons as backup
+function loadBreedPool(type, b){
+  let main;
+  if(type==="dog") main = dogPhotos(b.dog);
+  else if(type==="cat") main = catPhotos(b.cat);
+  else main = commonsSearch(b.q, "image");
+  return main.catch(()=>[])
+    .then(list=> list.length ? list : commonsSearch(b.q,"image").catch(()=>[]));
+}
+
+const photoPool = {};   // breed name -> array of urls
+const videoPool = {};   // type -> array of urls
+
+function loadAllMedia(){
+  const jobs = [];
+  ["dog","cat","rabbit"].forEach(type=>{
+    BREEDS[type].forEach(b=>{
+      jobs.push(loadBreedPool(type,b).then(list=>{ photoPool[b.n] = list; }));
+    });
+    jobs.push(commonsSearch(type, "video")
+      .catch(()=>[]).then(list=>{ videoPool[type] = list; }));
+  });
+  return Promise.all(jobs);
+}
+function assignMedia(){
+  pets.forEach(p=>{
+    const pool = photoPool[p.breed] || [];
+    p.photo = pool.length ? pool[p.idxInBreed % pool.length] : null;
+    const vp = videoPool[p.type] || [];
+    p.video = vp.length ? vp[p.id % vp.length] : null;
+  });
+}
+
+/* ============ STORAGE ============ */
+let adoptions = [];
+try { adoptions = JSON.parse(localStorage.getItem("petHouseAdoptions")) || []; } catch(e){ adoptions = []; }
+adoptions.forEach(a=>{ const p = pets.find(x=>x.id===a.petId); if(p) p.adopted = true; });
+function saveAdoptions(){ try{ localStorage.setItem("petHouseAdoptions", JSON.stringify(adoptions)); }catch(e){} }
+
+/* ============ ELEMENTS ============ */
+const $ = id => document.getElementById(id);
+const grid=$("grid"), countEl=$("count"), moreBtn=$("moreBtn");
+let filtered = [], shown = 0;
+const PAGE = 12;
+let currentPet = null;
+
+/* ============ FILTERS ============ */
+function fillBreeds(){
+  const type = $("fType").value;
+  const sel = $("fBreed");
+  sel.innerHTML = '<option value="all">All Breeds</option>';
+  const list = type==="all" ? [].concat(BREEDS.dog,BREEDS.cat,BREEDS.rabbit) : BREEDS[type];
+  list.forEach(b=>{ const o=document.createElement("option"); o.value=b.n; o.textContent=b.n; sel.appendChild(o); });
+}
+function applyFilters(){
+  const q = $("search").value.trim().toLowerCase();
+  const t=$("fType").value, br=$("fBreed").value, g=$("fGender").value, s=$("fStatus").value;
+  filtered = pets.filter(p=>{
+    if(t!=="all" && p.type!==t) return false;
+    if(br!=="all" && p.breed!==br) return false;
+    if(g!=="all" && p.gender!==g) return false;
+    if(s==="available" && p.adopted) return false;
+    if(s==="adopted" && !p.adopted) return false;
+    if(q && !(p.name.toLowerCase().includes(q) || p.breed.toLowerCase().includes(q) || p.type.includes(q))) return false;
+    return true;
+  });
+  shown = 0; grid.innerHTML = "";
+  renderMore();
+}
+
+/* ============ CARDS ============ */
+function cardHTML(p){
+  const img = p.photo ? `<img src="${p.photo}" alt="${p.name} the ${p.breed}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  return `
+    <div class="photo">
+      ${EMOJI[p.type]}
+      ${img}
+      <span class="badge ${p.adopted?'adopted':''}">${p.adopted?'Adopted':'Available'}</span>
+    </div>
+    <div class="info">
+      <h3>${p.name}</h3>
+      <div class="breed">${p.breed}</div>
+      <div class="meta">${p.gender} • ${p.age} • ${p.color}</div>
+      <div class="meta">Adoption fee: ₹${p.fee}</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" data-act="view" data-id="${p.id}">View Details</button>
+      <button class="btn btn-primary" data-act="adopt" data-id="${p.id}" ${p.adopted?'disabled':''}>${p.adopted?'Adopted':'Adopt'}</button>
+    </div>`;
+}
+function renderMore(){
+  const next = filtered.slice(shown, shown+PAGE);
+  next.forEach(p=>{
+    const div = document.createElement("div");
+    div.className = "card"; div.id = "pet"+p.id;
+    div.innerHTML = cardHTML(p);
+    grid.appendChild(div);
+  });
+  shown += next.length;
+  countEl.textContent = "Showing " + shown + " of " + filtered.length + " pets";
+  moreBtn.style.display = shown < filtered.length ? "block" : "none";
+  if(filtered.length===0) grid.innerHTML = '<div class="empty">No pets found. Try different filters 🐾</div>';
+}
+function refreshCard(p){ const el=$("pet"+p.id); if(el) el.innerHTML = cardHTML(p); }
+
+/* ============ DETAILS MODAL ============ */
+function showPhoto(){
+  $("tabPhoto").classList.add("active"); $("tabVideo").classList.remove("active");
+  const p = currentPet, media = $("media");
+  media.innerHTML = "";
+  if(p.photo){
+    const img = document.createElement("img");
+    img.alt = p.name; img.referrerPolicy = "no-referrer";
+    img.onerror = ()=>{ media.innerHTML = '<div style="font-size:6rem">'+EMOJI[p.type]+'</div>'; };
+    img.src = p.photo;
+    media.appendChild(img);
+  } else {
+    media.innerHTML = '<div style="font-size:6rem">'+EMOJI[p.type]+'</div>';
+  }
+}
+function showVideo(){
+  $("tabVideo").classList.add("active"); $("tabPhoto").classList.remove("active");
+  const p = currentPet, media = $("media");
+  const yt = "https://www.youtube.com/results?search_query=" + encodeURIComponent(p.breed+" "+p.type+" videos");
+  const fallback = ()=>{
+    media.innerHTML = '<div style="padding:20px"><div style="font-size:3rem">🎬</div>'
+      + '<p>Video could not be loaded here.</p>'
+      + '<p><a href="'+yt+'" target="_blank" rel="noopener">▶ Watch '+p.breed+' videos on YouTube</a></p></div>';
+  };
+  media.innerHTML = "";
+  if(!p.video){ fallback(); return; }
+  const v = document.createElement("video");
+  v.controls = true; v.preload = "metadata"; v.playsInline = true;
+  v.onerror = fallback;
+  v.src = p.video;
+  media.appendChild(v);
+}
+function openDetails(p){
+  currentPet = p;
+  showPhoto();
+  $("details").innerHTML = `
+    <h2>${EMOJI[p.type]} ${p.name} <small style="color:#888">(${p.breed})</small></h2>
+    <p>${p.about}</p>
+    <table>
+      <tr><td>Type</td><td>${p.type.charAt(0).toUpperCase()+p.type.slice(1)}</td></tr>
+      <tr><td>Breed</td><td>${p.breed}</td></tr>
+      <tr><td>Gender</td><td>${p.gender}</td></tr>
+      <tr><td>Age</td><td>${p.age}</td></tr>
+      <tr><td>Color</td><td>${p.color}</td></tr>
+      <tr><td>Size</td><td>${p.size}</td></tr>
+      <tr><td>Temperament</td><td>${p.temperament}</td></tr>
+      <tr><td>Vaccinated</td><td>${p.vaccinated?'Yes ✅':'Not yet ❌'}</td></tr>
+      <tr><td>Adoption Fee</td><td>₹${p.fee}</td></tr>
+      <tr><td>Status</td><td>${p.adopted?'Adopted':'Available'}</td></tr>
+    </table>
+    <button class="btn btn-primary" id="adoptFromDetail" style="width:100%" ${p.adopted?'disabled':''}>${p.adopted?'Already Adopted':'🐾 Adopt '+p.name}</button>
+    <div class="credit">Photos are real photos of the breed from public image services.</div>`;
+  $("adoptFromDetail").onclick = ()=>{ closeAll(); openAdopt(p); };
+  $("detailOverlay").classList.add("show");
+}
+
+/* ============ ADOPT FORM ============ */
+function openAdopt(p){
+  currentPet = p;
+  $("adoptTitle").textContent = "Adopt " + p.name + " (" + p.breed + ")";
+  $("adoptForm").reset(); $("formErr").textContent = "";
+  $("adoptOverlay").classList.add("show");
+}
+$("adoptForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const name=$("cName").value.trim(), phone=$("cPhone").value.trim(),
+        email=$("cEmail").value.trim(), addr=$("cAddress").value.trim();
+  const err = $("formErr");
+  if(name.length<3){ err.textContent="Please enter your full name."; return; }
+  if(!/^[0-9]{10}$/.test(phone)){ err.textContent="Phone number must be 10 digits."; return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.textContent="Enter a valid email address."; return; }
+  if(addr.length<5){ err.textContent="Please enter your address."; return; }
+  if(currentPet.adopted){ err.textContent="Sorry, this pet is already adopted."; return; }
+
+  currentPet.adopted = true;
+  adoptions.push({
+    petId:currentPet.id, petName:currentPet.name, breed:currentPet.breed, type:currentPet.type,
+    client:name, phone, email, address:addr, message:$("cMsg").value.trim(),
+    date:new Date().toLocaleString()
+  });
+  saveAdoptions();
+  refreshCard(currentPet);
+  closeAll();
+  alert("🎉 Thank you, " + name + "! Your adoption request for " + currentPet.name + " is confirmed.");
+});
+
+/* ============ MY ADOPTIONS ============ */
+function renderAdoptions(){
+  const box = $("adoptList");
+  if(adoptions.length===0){ box.innerHTML='<div class="empty">No adoptions yet. Go adopt a friend! 🐾</div>'; return; }
+  const rows = adoptions.map((a,i)=>`
+    <tr><td>${i+1}</td><td>${EMOJI[a.type]} ${a.petName}</td><td>${a.breed}</td>
+    <td>${a.client}</td><td>${a.phone}</td><td>${a.email}</td><td>${a.date}</td></tr>`).join("");
+  box.innerHTML = `<div style="overflow-x:auto"><table class="list">
+    <tr><th>#</th><th>Pet</th><th>Breed</th><th>Client</th><th>Phone</th><th>Email</th><th>Date</th></tr>${rows}</table></div>`;
+}
+
+/* ============ EVENTS ============ */
+function closeAll(){
+  $("detailOverlay").classList.remove("show");
+  $("adoptOverlay").classList.remove("show");
+  $("media").innerHTML = "";
+}
+$("detailClose").onclick = closeAll;
+$("adoptClose").onclick = closeAll;
+[$("detailOverlay"),$("adoptOverlay")].forEach(o=>o.addEventListener("click",e=>{ if(e.target===o) closeAll(); }));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeAll(); });
+$("tabPhoto").onclick = showPhoto;
+$("tabVideo").onclick = showVideo;
+
+grid.addEventListener("click", e=>{
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const p = pets.find(x=>x.id===Number(btn.dataset.id));
+  if(btn.dataset.act==="view") openDetails(p);
+  else if(!p.adopted) openAdopt(p);
+});
+moreBtn.onclick = renderMore;
+$("search").addEventListener("input", applyFilters);
+$("fType").addEventListener("change", ()=>{ fillBreeds(); applyFilters(); });
+["fBreed","fGender","fStatus"].forEach(i=>$(i).addEventListener("change", applyFilters));
+
+$("navPets").onclick = ()=>{
+  $("petsPage").classList.remove("hidden"); $("adoptPage").classList.add("hidden");
+  $("navPets").classList.add("active"); $("navAdopt").classList.remove("active");
+};
+$("navAdopt").onclick = ()=>{
+  renderAdoptions();
+  $("adoptPage").classList.remove("hidden"); $("petsPage").classList.add("hidden");
+  $("navAdopt").classList.add("active"); $("navPets").classList.remove("active");
+};
+
+/* ============ START ============ */
+fillBreeds();
+loadAllMedia().then(()=>{
+  assignMedia();
+}).catch(()=>{}).finally(()=>{
+  $("loading").style.display = "none";
+  applyFilters();
+});
+</script>
+
+</body></html>
